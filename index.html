@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingreso · Pagos</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/login.css">
+<script src="js/config.js"></script>
+</head>
+<body>
+
+<main class="login-pantalla">
+
+  <button class="boton login-tema" id="btn-tema" title="Cambiar tema" aria-label="Cambiar tema">◐</button>
+
+  <div class="login-nieve" id="nieve" aria-hidden="true"></div>
+
+  <div class="login-caja">
+
+    <header class="login-encabezado">
+      <div class="login-guirnalda" aria-hidden="true">
+        <span class="login-luz"></span><span class="login-luz"></span><span class="login-luz"></span>
+        <span class="login-luz"></span><span class="login-luz"></span><span class="login-luz"></span>
+      </div>
+      <h1 class="login-titulo">Control de pagos</h1>
+      <p class="login-subtitulo">Elige cómo vas a entrar</p>
+    </header>
+
+    <div class="login-roles" role="group" aria-label="Tipo de usuario">
+
+      <button type="button" class="login-tarjeta" data-rol="MAIN"
+              aria-pressed="false" style="--color-rol: var(--rol-main)">
+        <span class="login-tarjeta-icono" aria-hidden="true">D</span>
+        <span class="login-tarjeta-nombre">Dueño</span>
+        <span class="login-tarjeta-codigo">MAIN</span>
+      </button>
+
+      <button type="button" class="login-tarjeta" data-rol="FIX"
+              aria-pressed="false" style="--color-rol: var(--rol-fix)">
+        <span class="login-tarjeta-icono" aria-hidden="true">S</span>
+        <span class="login-tarjeta-nombre">Sistemas</span>
+        <span class="login-tarjeta-codigo">FIX</span>
+      </button>
+
+      <button type="button" class="login-tarjeta" data-rol="TEAM"
+              aria-pressed="false" style="--color-rol: var(--rol-team)">
+        <span class="login-tarjeta-icono" aria-hidden="true">A</span>
+        <span class="login-tarjeta-nombre">Asesor</span>
+        <span class="login-tarjeta-codigo">TEAM</span>
+      </button>
+
+    </div>
+
+    <form class="login-formulario oculto" id="formulario" autocomplete="on">
+      <p class="login-formulario-titulo" id="formulario-titulo"></p>
+
+      <div class="login-mensaje oculto" id="mensaje" role="alert"></div>
+
+      <div class="campo">
+        <label class="campo-etiqueta" for="dni">DNI</label>
+        <input class="campo-entrada" id="dni" name="username" inputmode="numeric"
+               maxlength="8" placeholder="8 dígitos" autocomplete="username" required>
+      </div>
+
+      <div class="campo">
+        <label class="campo-etiqueta" for="clave">Contraseña</label>
+        <div class="campo-con-ojo">
+          <input class="campo-entrada" id="clave" name="password" type="password"
+                 placeholder="Tu contraseña" autocomplete="current-password" required>
+          <button type="button" class="campo-ojo" id="btn-ojo"
+                  aria-label="Mostrar contraseña" title="Mostrar contraseña">Ver</button>
+        </div>
+        <p class="mini" id="pista-clave" style="margin-top:5px"></p>
+      </div>
+
+      <button class="boton boton-principal boton-ancho" id="btn-entrar" type="submit">Entrar</button>
+
+      <p class="login-pie">Si olvidaste tu contraseña, pídesela a Sistemas.</p>
+    </form>
+
+  </div>
+</main>
+
+<script type="module">
+import { sb, ingresar, aplicarTema, temaGuardado } from "./js/auth.js";
+
+/* ---------- tema ---------- */
+aplicarTema(temaGuardado());
+document.getElementById("btn-tema").onclick = () => {
+  const actual = document.documentElement.getAttribute("data-tema");
+  aplicarTema(actual === "oscuro" ? "claro" : "oscuro");
+};
+
+/* ---------- nieve ---------- */
+(function nevar() {
+  const caja = document.getElementById("nieve");
+  const copos = ["❄", "❅", "❆", "•"];
+  for (let i = 0; i < 26; i++) {
+    const c = document.createElement("span");
+    c.className = "login-copo";
+    c.textContent = copos[i % copos.length];
+    c.style.left = (Math.random() * 100).toFixed(2) + "%";
+    c.style.fontSize = (9 + Math.random() * 11).toFixed(0) + "px";
+    c.style.animationDuration = (9 + Math.random() * 11).toFixed(1) + "s";
+    c.style.animationDelay = (-Math.random() * 14).toFixed(1) + "s";
+    c.style.setProperty("--deriva", (Math.random() * 70 - 35).toFixed(0) + "px");
+    caja.appendChild(c);
+  }
+})();
+
+/* ---------- si ya hay sesión, pasar directo ---------- */
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) window.location.replace("app.html");
+})();
+
+/* ---------- elegir rol ---------- */
+let rolElegido = null;
+const formulario = document.getElementById("formulario");
+const titulo = document.getElementById("formulario-titulo");
+const mensaje = document.getElementById("mensaje");
+
+document.querySelectorAll(".login-tarjeta").forEach(tarjeta => {
+  tarjeta.onclick = () => {
+    rolElegido = tarjeta.dataset.rol;
+    document.querySelectorAll(".login-tarjeta").forEach(t =>
+      t.setAttribute("aria-pressed", String(t === tarjeta))
+    );
+    const info = window.CONFIG.ROLES[rolElegido];
+    titulo.textContent = "Entrando como " + info.nombre + " (" + rolElegido + ")";
+    titulo.style.color = info.color;
+    formulario.classList.remove("oculto");
+    mensaje.classList.add("oculto");
+    document.getElementById("dni").focus();
+  };
+});
+
+/* ---------- entrar ---------- */
+function avisar(texto, tipo, detalle) {
+  mensaje.className = "login-mensaje aviso aviso-" + (tipo || "error");
+  mensaje.textContent = "";
+  mensaje.appendChild(document.createTextNode(texto));
+  if (detalle) {
+    const d = document.createElement("div");
+    d.style.cssText = "margin-top:6px;font-size:11.5px;opacity:.8;font-family:monospace";
+    d.textContent = "Detalle técnico: " + detalle;
+    mensaje.appendChild(d);
+  }
+  mensaje.classList.remove("oculto");
+}
+
+/* --- ojo para ver la contraseña --- */
+const entradaClave = document.getElementById("clave");
+const pista = document.getElementById("pista-clave");
+
+document.getElementById("btn-ojo").onclick = function () {
+  const viendo = entradaClave.type === "text";
+  entradaClave.type = viendo ? "password" : "text";
+  this.textContent = viendo ? "Ver" : "Ocultar";
+  this.setAttribute("aria-label", viendo ? "Mostrar contraseña" : "Ocultar contraseña");
+  entradaClave.focus();
+};
+
+/* Avisa de espacios invisibles, que es la causa más común de un "no entra" */
+entradaClave.oninput = function () {
+  const v = this.value;
+  const avisos = [];
+  if (v !== v.trim()) avisos.push("tiene espacios al inicio o al final");
+  if (v && v.length < 6) avisos.push("muy corta: Supabase pide 6 o más");
+  pista.textContent = avisos.length ? "Ojo: " + avisos.join(" · ") : (v ? v.length + " caracteres" : "");
+  pista.style.color = avisos.length ? "var(--error)" : "var(--texto-3)";
+};
+
+formulario.onsubmit = async (e) => {
+  e.preventDefault();
+  const boton = document.getElementById("btn-entrar");
+
+  if (!rolElegido) { avisar("Elige primero con qué tipo de usuario vas a entrar."); return; }
+
+  boton.disabled = true;
+  boton.innerHTML = '<span class="girador"></span> Entrando…';
+  mensaje.classList.add("oculto");
+
+  const r = await ingresar(
+    document.getElementById("dni").value,
+    document.getElementById("clave").value,
+    rolElegido
+  );
+
+  if (r.ok) {
+    avisar("Bienvenida, " + r.perfil.nombres + ".", "ok");
+    window.location.replace("app.html");
+  } else {
+    avisar(r.error, "error", r.detalle);
+    boton.disabled = false;
+    boton.textContent = "Entrar";
+    entradaClave.focus();
+    entradaClave.select();
+  }
+};
+</script>
+
+</body>
+</html>
