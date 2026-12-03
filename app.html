@@ -78,6 +78,7 @@
   <section id="seccion-asesores"  class="oculto"></section>
   <section id="seccion-actividad" class="oculto"></section>
   <section id="seccion-reportes"  class="oculto"></section>
+  <section id="seccion-simulador" class="oculto"></section>
 
 </main>
 
@@ -101,6 +102,7 @@ import { tarjetaDePago, filtrar, el, boton } from "./js/pagos.js";
 import { pintarAsesores }   from "./js/asesores.js";
 import { pintarActividad }  from "./js/actividad.js";
 import { pintarReportes }   from "./js/reportes.js";
+import { pintarSimulador } from "./js/simulador.js";
 
 let perfil = null;
 let pagos = [];
@@ -152,6 +154,7 @@ function construirNav() {
   if (puede.administrarAsesores(perfil)) pestanas.push({ id: "asesores",  texto: "Asesores"  });
   if (puede.verActividad(perfil))        pestanas.push({ id: "actividad", texto: "Actividad" });
   pestanas.push({ id: "reportes", texto: "Reportes" });
+  if (puede.esFix(perfil))               pestanas.push({ id: "simulador", texto: "Simulación" });
 
   const nav = document.getElementById("nav");
   nav.innerHTML = "";
@@ -178,6 +181,7 @@ async function abrirPestana(id, pestanas, nav, boton) {
 
   if (id === "actividad") await pintarActividad(seccion, perfil);
   if (id === "reportes")  await pintarReportes(seccion, perfil);
+  if (id === "simulador") await pintarSimulador(seccion, perfil, recargar);
 }
 
 /* ============ DATOS ============ */
