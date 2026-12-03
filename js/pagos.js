@@ -28,6 +28,9 @@ export function tarjetaDePago(pago, perfil, alCambiar) {
 
   const insignias = el("div", "pago-insignias");
   if (nuevo) insignias.appendChild(el("span", "pago-estado pago-estado-nuevo", "Nuevo"));
+  /* Que nadie confunda un pago de prueba con dinero real */
+  if (pago.fuente === "simulacion")
+    insignias.appendChild(el("span", "pago-estado pago-estado-simulado", "SIMULADO"));
   insignias.appendChild(el("span", "pago-estado pago-estado-" + estado, {
     pendiente: "Sin verificar", verificado: "Verificado", enviado: "Enviado"
   }[estado] || estado));

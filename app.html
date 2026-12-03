@@ -99,10 +99,6 @@ import {
   soles, mesActual, nombreDelMes, mesesDisponibles, fechaHora
 } from "./js/datos.js";
 import { tarjetaDePago, filtrar, el, boton } from "./js/pagos.js";
-import { pintarAsesores }   from "./js/asesores.js";
-import { pintarActividad }  from "./js/actividad.js";
-import { pintarReportes }   from "./js/reportes.js";
-import { pintarSimulador } from "./js/simulador.js";
 
 let perfil = null;
 let pagos = [];
@@ -167,6 +163,15 @@ function construirNav() {
   });
 }
 
+/* Cada pestaña trae su módulo al abrirse. Si un archivo falta o falla,
+   se cae ESA pestaña y nada más: el resto de la aplicación sigue viva. */
+const MODULOS = {
+  asesores:  { archivo: "./js/asesores.js",  funcion: "pintarAsesores"  },
+  actividad: { archivo: "./js/actividad.js", funcion: "pintarActividad" },
+  reportes:  { archivo: "./js/reportes.js",  funcion: "pintarReportes"  },
+  simulador: { archivo: "./js/simulador.js", funcion: "pintarSimulador" }
+};
+
 async function abrirPestana(id, pestanas, nav, boton) {
   pestanas.forEach(q => document.getElementById("seccion-" + q.id).classList.add("oculto"));
   const seccion = document.getElementById("seccion-" + id);
@@ -174,14 +179,35 @@ async function abrirPestana(id, pestanas, nav, boton) {
   nav.querySelectorAll(".app-nav-boton")
      .forEach(x => x.setAttribute("aria-selected", String(x === boton)));
 
-  /* Solo el mes puede cambiar lo ya armado; lo demás se arma una vez */
-  if (id === "asesores") { await pintarAsesores(seccion, perfil, mes); return; }
-  if (yaArmada[id]) return;
-  yaArmada[id] = true;
+  if (id === "pagos") return;
 
-  if (id === "actividad") await pintarActividad(seccion, perfil);
-  if (id === "reportes")  await pintarReportes(seccion, perfil);
-  if (id === "simulador") await pintarSimulador(seccion, perfil, recargar);
+  /* Asesores se repinta siempre, porque depende del mes en pantalla */
+  if (id !== "asesores" && yaArmada[id]) return;
+
+  const m = MODULOS[id];
+  if (!m) return;
+
+  try {
+    const modulo = await import(m.archivo);
+    const pintar = modulo[m.funcion];
+    if (typeof pintar !== "function") throw new Error("El archivo no exporta " + m.funcion);
+
+    if (id === "asesores")        await pintar(seccion, perfil, mes);
+    else if (id === "simulador")  await pintar(seccion, perfil, recargar);
+    else                          await pintar(seccion, perfil);
+
+    yaArmada[id] = true;
+  } catch (e) {
+    yaArmada[id] = false;
+    seccion.innerHTML = "";
+    const caja = el("div", "panel");
+    caja.appendChild(el("h2", null, "Esta sección no cargó"));
+    caja.appendChild(el("p", null,
+      "Falta el archivo " + m.archivo.replace("./", "") + " o tiene un error. " +
+      "Súbelo a GitHub y recarga con Ctrl+Shift+R. El resto de la aplicación funciona igual."));
+    caja.appendChild(el("div", "aviso-detalle", "Detalle técnico: " + e.message));
+    seccion.appendChild(caja);
+  }
 }
 
 /* ============ DATOS ============ */

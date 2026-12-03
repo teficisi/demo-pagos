@@ -364,3 +364,14 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
   .actividad-fila      { grid-template-columns:1fr; gap:3px; }
   .grafico-fila        { grid-template-columns:1fr; gap:3px; }
 }
+
+/* Distintivo de pago simulado: tiene que saltar a la vista */
+.pago-estado-simulado {
+  background: repeating-linear-gradient(135deg,
+              color-mix(in srgb, var(--alerta) 18%, transparent) 0 7px,
+              transparent 7px 14px);
+  color: var(--alerta);
+  border: 1px dashed color-mix(in srgb, var(--alerta) 55%, transparent);
+  font-weight: 800;
+  letter-spacing: .06em;
+}
