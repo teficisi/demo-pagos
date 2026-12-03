@@ -283,6 +283,8 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
                          text-transform:uppercase; color:var(--texto-2); }
 .formulario-doble      { display:grid; grid-template-columns:1fr 1fr; gap:11px; }
 .formulario-botones    { display:flex; gap:9px; flex-wrap:wrap; margin-top:4px; }
+/* Un botón suelto dentro de un campo (el "Ver" de la contraseña) no se estira */
+.formulario-campo > .boton { align-self:flex-start; }
 
 .aviso-detalle         { margin-top:6px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
                          font-size:11.5px; opacity:.75; word-break:break-word; }

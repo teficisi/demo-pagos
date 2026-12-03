@@ -8,7 +8,7 @@
 import { sb, puede } from "./auth.js";
 import { el, boton } from "./pagos.js";
 import { fechaHora, nombreDelMes } from "./datos.js";
-import { ultimosMeses } from "./reportes.js";
+import { ultimosMeses, cargarPdf } from "./reportes.js";
 
 /* Nombres en castellano para lo que guarda la bitácora */
 const ACCIONES = {
@@ -244,11 +244,7 @@ export async function pintarActividad(caja, yo) {
    PDF del historial
    ------------------------------------------------------------ */
 async function pdfDeActividad(yo, filtro, filas) {
-  const m = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/+esm");
-  const JP = m.jsPDF || m.default.jsPDF || m.default;
-  const a = await import("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/+esm");
-  const tabla = a.default || a;
-
+  const JP = await cargarPdf();
   const doc = new JP({ orientation: "landscape", unit: "pt", format: "a4" });
 
   doc.setFontSize(15);
@@ -261,7 +257,7 @@ async function pdfDeActividad(yo, filtro, filas) {
   doc.text("Generado por " + yo.nombres + " " + yo.apellidos + " (" + yo.rol + ") · " +
            fechaHora(new Date().toISOString()), 40, 69);
 
-  tabla(doc, {
+  doc.autoTable({
     head: [["Fecha y hora", "Persona", "Rol", "Qué hizo", "Detalle"]],
     body: filas.map(f => ([
       fechaHora(f.creado_en),

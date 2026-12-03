@@ -12,20 +12,26 @@ import { listarPersonas } from "./asesores.js";
 /* ------------------------------------------------------------
    Librerías pesadas: se bajan solo cuando se pide una descarga.
    ------------------------------------------------------------ */
-let XLSX = null, jsPDF = null, autoTable = null;
+let XLSX = null, jsPDF = null;
 
 async function cargarExcel() {
   if (!XLSX) XLSX = await import("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm");
   return XLSX;
 }
-async function cargarPdf() {
+
+/* jspdf-autotable no se llama como función: se engancha a jsPDF como
+   complemento y después se usa como doc.autoTable({...}). */
+export async function cargarPdf() {
   if (!jsPDF) {
     const m = await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/+esm");
-    jsPDF = m.jsPDF || m.default.jsPDF || m.default;
+    jsPDF = m.jsPDF || (m.default && m.default.jsPDF) || m.default;
     const a = await import("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/+esm");
-    autoTable = a.default || a.applyPlugin || a;
+    const enganchar = a.applyPlugin || (a.default && a.default.applyPlugin);
+    if (typeof enganchar !== "function")
+      throw new Error("jspdf-autotable no expone applyPlugin");
+    enganchar(jsPDF);
   }
-  return { jsPDF, autoTable };
+  return jsPDF;
 }
 
 /* ------------------------------------------------------------
@@ -98,7 +104,7 @@ export async function descargarExcel(yo, filtro, pagos) {
    PDF
    ------------------------------------------------------------ */
 export async function descargarPdf(yo, filtro, pagos, subtitulo) {
-  const { jsPDF: JP, autoTable: tabla } = await cargarPdf();
+  const JP = await cargarPdf();
   const doc = new JP({ orientation: "landscape", unit: "pt", format: "a4" });
 
   const total = pagos.reduce((s, p) => s + Number(p.monto || 0), 0);
@@ -111,7 +117,7 @@ export async function descargarPdf(yo, filtro, pagos, subtitulo) {
   doc.text("Generado por " + yo.nombres + " " + yo.apellidos + " (" + yo.rol + ") · " +
            fechaHora(new Date().toISOString()), 40, 69);
 
-  tabla(doc, {
+  doc.autoTable({
     head: [COLUMNAS],
     body: filas(pagos).map(f => f.map((c, i) => i === 2 ? soles(c) : String(c))),
     startY: 84,
